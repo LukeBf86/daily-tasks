@@ -2,38 +2,71 @@ import 'dotenv/config';
 import cron from 'node-cron';
 import Anthropic from '@anthropic-ai/sdk';
 import { Octokit } from '@octokit/rest';
+import pLimit from 'p-limit';
 import { loadConfig } from './config.js';
 import { scoutPRs } from './agents/scout.js';
 import { reviewPR } from './agents/reviewer.js';
-import { formatBriefing, sendBriefing } from './agents/briefing.js';
+import { formatTelegramMessage, sendTelegram, formatBriefing, sendBriefing } from './agents/briefing.js';
+import { createApp, startServer } from './server.js';
+import * as storage from './storage.js';
 
 async function run(config) {
   const octokit = new Octokit({ auth: config.githubToken });
-  const anthropic = new Anthropic({ apiKey: config.anthropicApiKey });
+  console.log('🚀 Starting daily PR review...');
 
-  console.log('🚀 Starting daily PR briefing...');
-
-  const prs = await scoutPRs(octokit, config);
-
-  if (prs.length === 0) {
-    console.log('No PRs requiring review. Skipping briefing.');
+  let prs;
+  try {
+    prs = await scoutPRs(octokit, config);
+  } catch (err) {
+    console.error('Scout failed:', err.message);
+    const errMsg = `⚠️ PR Review Agent — Scout failed\n${err.message}`;
+    if (config.notificationChannel === 'telegram') {
+      await sendTelegram(config.telegramBotToken, config.telegramChatId, errMsg)
+        .catch(e => console.error('Telegram error:', e.message));
+    } else {
+      await sendBriefing(config.slackWebhookUrl, [
+        { type: 'section', text: { type: 'mrkdwn', text: `⚠️ *PR Review Agent — Scout failed*\n${err.message}` } },
+      ]).catch(e => console.error('Slack error:', e.message));
+    }
     return;
   }
 
-  console.log(`Found ${prs.length} PR(s). Reviewing in parallel...`);
+  if (prs.length === 0) {
+    console.log('No PRs requiring review. Skipping.');
+    return;
+  }
 
+  console.log(`Found ${prs.length} PR(s). Reviewing...`);
+  const anthropic = new Anthropic({ apiKey: config.anthropicApiKey });
+  const limit = pLimit(5);
   const results = await Promise.allSettled(
-    prs.map(pr => reviewPR(octokit, anthropic, pr))
+    prs.map(pr => limit(() => reviewPR(octokit, anthropic, pr)))
   );
 
-  const blocks = formatBriefing(prs, results);
-  await sendBriefing(config.slackWebhookUrl, blocks);
+  try {
+    storage.saveRun(prs, results);
+    console.log('Run saved to data/');
+  } catch (err) {
+    console.error('Failed to save run:', err.message);
+  }
 
-  const failed = results.filter(r => r.status === 'rejected').length;
-  console.log(`✅ Briefing sent. ${prs.length - failed} review(s) completed, ${failed} failed.`);
+  try {
+    if (config.notificationChannel === 'telegram') {
+      const text = formatTelegramMessage(prs, results);
+      await sendTelegram(config.telegramBotToken, config.telegramChatId, text);
+    } else {
+      await sendBriefing(config.slackWebhookUrl, formatBriefing(prs, results));
+    }
+    const failed = results.filter(r => r.status === 'rejected').length;
+    console.log(`✅ Done. ${prs.length - failed} review(s) completed, ${failed} failed. Dashboard: http://localhost:${config.dashboardPort}`);
+  } catch (err) {
+    console.error('Failed to send notification:', err.message);
+  }
 }
 
 const config = loadConfig();
+const app = createApp(storage);
+startServer(app, config.dashboardPort);
 
 if (config.runNow) {
   run(config).catch(err => {
@@ -44,5 +77,5 @@ if (config.runNow) {
   cron.schedule('0 8 * * 1-5', () => {
     run(config).catch(err => console.error('Cron job error:', err));
   });
-  console.log('PR Review Agent scheduled for 08:00 Mon–Fri. Waiting...');
+  console.log(`PR Review Agent scheduled for 08:00 Mon–Fri. Dashboard: http://localhost:${config.dashboardPort}`);
 }
