@@ -51,7 +51,8 @@ async function reviewPR(octokit, anthropic, pr) {
 
   let parsed;
   try {
-    parsed = JSON.parse(block.text);
+    const raw = block.text.replace(/^```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '').trim();
+    parsed = JSON.parse(raw);
   } catch {
     throw new Error(`Claude returned unparseable JSON for PR "${pr.title}": ${block.text.slice(0, 200)}`);
   }

@@ -91,6 +91,14 @@ describe('reviewPR', () => {
     await expect(reviewPR(makeOctokit(), anthropic, mockPR)).rejects.toThrow('unparseable JSON');
   });
 
+  it('parses valid JSON wrapped in markdown code fences', async () => {
+    const fenced = `\`\`\`json\n${JSON.stringify(validReview)}\n\`\`\``;
+    const anthropic = { messages: { create: vi.fn().mockResolvedValue({ content: [{ type: 'text', text: fenced }] }) } };
+    const result = await reviewPR(makeOctokit(), anthropic, mockPR);
+    expect(result.verdict).toBe('APPROVE');
+    expect(result.files).toHaveLength(2);
+  });
+
   it('throws when review shape is missing files array', async () => {
     const bad = { summary: 'ok', verdict: 'APPROVE', critical: [], suggestions: [] };
     const anthropic = makeAnthropic(bad);
