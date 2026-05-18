@@ -12,6 +12,8 @@ describe('loadConfig', () => {
       GITHUB_REPOS: 'org/repo1, org/repo2',
       ANTHROPIC_API_KEY: 'sk-ant-test',
       SLACK_WEBHOOK_URL: 'https://hooks.slack.com/test',
+      TELEGRAM_BOT_TOKEN: undefined,
+      TELEGRAM_CHAT_ID: undefined,
     };
   });
 
@@ -31,6 +33,38 @@ describe('loadConfig', () => {
     expect(() => loadConfig()).toThrow('Missing required env vars: GITHUB_TOKEN');
   });
 
+  it('throws when no notification channel is configured', async () => {
+    delete process.env.SLACK_WEBHOOK_URL;
+    const { loadConfig } = await import('../src/config.js');
+    expect(() => loadConfig()).toThrow('Missing notification channel');
+  });
+
+  it('uses telegram channel when TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID are set', async () => {
+    process.env.TELEGRAM_BOT_TOKEN = 'bot-token';
+    process.env.TELEGRAM_CHAT_ID = '12345';
+    delete process.env.SLACK_WEBHOOK_URL;
+    const { loadConfig } = await import('../src/config.js');
+    const config = loadConfig();
+    expect(config.notificationChannel).toBe('telegram');
+    expect(config.telegramBotToken).toBe('bot-token');
+    expect(config.telegramChatId).toBe('12345');
+  });
+
+  it('uses slack channel when only SLACK_WEBHOOK_URL is set', async () => {
+    const { loadConfig } = await import('../src/config.js');
+    const config = loadConfig();
+    expect(config.notificationChannel).toBe('slack');
+    expect(config.slackWebhookUrl).toBe('https://hooks.slack.com/test');
+  });
+
+  it('prefers telegram over slack when both are set', async () => {
+    process.env.TELEGRAM_BOT_TOKEN = 'bot-token';
+    process.env.TELEGRAM_CHAT_ID = '12345';
+    const { loadConfig } = await import('../src/config.js');
+    const config = loadConfig();
+    expect(config.notificationChannel).toBe('telegram');
+  });
+
   it('defaults runNow to false', async () => {
     const { loadConfig } = await import('../src/config.js');
     const config = loadConfig();
@@ -42,5 +76,17 @@ describe('loadConfig', () => {
     const { loadConfig } = await import('../src/config.js');
     const config = loadConfig();
     expect(config.runNow).toBe(true);
+  });
+
+  it('throws when GITHUB_REPOS contains only separators', async () => {
+    process.env.GITHUB_REPOS = ',,,';
+    const { loadConfig } = await import('../src/config.js');
+    expect(() => loadConfig()).toThrow('GITHUB_REPOS must contain at least one valid repo entry');
+  });
+
+  it('defaults dashboardPort to 3000', async () => {
+    const { loadConfig } = await import('../src/config.js');
+    const config = loadConfig();
+    expect(config.dashboardPort).toBe(3000);
   });
 });
