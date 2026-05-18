@@ -43,6 +43,14 @@ async function run(config) {
     prs.map(pr => limit(() => reviewPR(octokit, anthropic, pr)))
   );
 
+  const failedCount = results.filter(r => r.status === 'rejected').length;
+  results.forEach((result, i) => {
+    if (result.status === 'rejected') {
+      console.error(`Review failed for "${prs[i].title}": ${result.reason?.message ?? result.reason}`);
+    }
+  });
+  console.log(`Reviews: ${prs.length - failedCount} completed, ${failedCount} failed.`);
+
   try {
     storage.saveRun(prs, results);
     console.log('Run saved to data/');
@@ -57,10 +65,9 @@ async function run(config) {
     } else {
       await sendBriefing(config.slackWebhookUrl, formatBriefing(prs, results));
     }
-    const failed = results.filter(r => r.status === 'rejected').length;
-    console.log(`✅ Done. ${prs.length - failed} review(s) completed, ${failed} failed. Dashboard: http://localhost:${config.dashboardPort}`);
+    console.log(`✅ Notification sent. Dashboard: http://localhost:${config.dashboardPort}`);
   } catch (err) {
-    console.error('Failed to send notification:', err.message);
+    console.error(`Failed to send notification: ${err.message}${err.cause ? ` (cause: ${err.cause?.message ?? err.cause})` : ''}`);
   }
 }
 
