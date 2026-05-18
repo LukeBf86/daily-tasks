@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{PR_TITLE}} — PR Review</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0d1117;color:#c9d1d9;min-height:100vh;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+    a{color:#58a6ff;text-decoration:none}
+    a:hover{text-decoration:underline}
+    .topbar{background:#161b22;border-bottom:1px solid #30363d;padding:8px 16px;font-size:12px;color:#8b949e;flex-shrink:0}
+    .pr-header{background:#161b22;border-bottom:1px solid #30363d;padding:14px 20px;flex-shrink:0}
+    .pr-header-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:6px}
+    .pr-title{font-size:15px;font-weight:600;color:#f0f6fc}
+    .badge{padding:3px 10px;border-radius:4px;font-size:12px;font-weight:600;white-space:nowrap;flex-shrink:0}
+    .badge-APPROVE{background:#238636;color:#fff}
+    .badge-REQUEST_CHANGES{background:#da3633;color:#fff}
+    .badge-COMMENT{background:#9e6a03;color:#fff}
+    .badge-NA{background:#30363d;color:#8b949e}
+    .pr-meta{font-size:12px;color:#8b949e;margin-bottom:8px}
+    .pr-summary{font-size:13px;color:#c9d1d9;line-height:1.5;margin-bottom:6px}
+    .critical-list{list-style:none}
+    .critical-list li{font-size:12px;color:#f85149;margin-top:3px}
+    .critical-list li::before{content:"⚠ "}
+    .body{display:flex;flex:1;overflow:hidden}
+    .sidebar{width:220px;flex-shrink:0;background:#161b22;border-right:1px solid #30363d;overflow-y:auto}
+    .sidebar-label{font-size:10px;text-transform:uppercase;color:#8b949e;padding:8px 12px 4px;letter-spacing:.5px}
+    .file-item{display:block;padding:7px 12px;cursor:pointer;border-left:3px solid transparent;border-bottom:1px solid #21262d}
+    .file-item:hover{background:#21262d}
+    .file-item.active{background:#21262d;border-left-color:#58a6ff}
+    .file-name{font-family:monospace;font-size:11px;word-break:break-all;color:#c9d1d9}
+    .file-item.active .file-name{color:#f0f6fc}
+    .file-indicator{font-size:10px;margin-top:2px}
+    .ind-critical{color:#f85149}
+    .ind-suggestion{color:#d29922}
+    .ind-ok{color:#3fb950}
+    .panel-area{flex:1;overflow-y:auto;padding:20px}
+    .file-panel{display:none}
+    .file-panel.active{display:block}
+    .panel-title{font-family:monospace;font-size:13px;color:#e3b341;font-weight:600;margin-bottom:16px}
+    .no-comments{color:#8b949e;font-size:13px}
+    .comment{background:#161b22;border:1px solid #30363d;border-radius:6px;padding:12px;margin-bottom:10px;border-left:3px solid transparent}
+    .comment.critical{border-left-color:#f85149}
+    .comment.suggestion{border-left-color:#d29922}
+    .comment-line{font-size:11px;color:#8b949e;margin-bottom:3px;font-family:monospace}
+    .comment-severity{font-size:11px;font-weight:700;margin-bottom:5px;text-transform:uppercase}
+    .sev-critical{color:#f85149}
+    .sev-suggestion{color:#d29922}
+    .comment-text{font-size:13px;line-height:1.5}
+  </style>
+</head>
+<body>
+  <div class="topbar"><a href="/?run={{RUN_DATE}}">← Dashboard {{RUN_DATE}}</a></div>
+  <div class="pr-header">
+    <div class="pr-header-top">
+      <div class="pr-title">{{PR_TITLE}}</div>
+      <span class="badge badge-{{VERDICT}}">{{VERDICT}}</span>
+    </div>
+    <div class="pr-meta">{{PR_AUTHOR}} · {{PR_DATE}} · <a href="{{PR_URL}}" target="_blank">↗ Apri su GitHub</a></div>
+    <div class="pr-summary">{{PR_SUMMARY}}</div>
+    {{CRITICAL_HTML}}
+  </div>
+  <div class="body">
+    <div class="sidebar">
+      <div class="sidebar-label">File ({{FILE_COUNT}})</div>
+      {{FILE_SIDEBAR}}
+    </div>
+    <div class="panel-area">{{FILE_PANELS}}</div>
+  </div>
+  <script>
+    function selectFile(idx) {
+      document.querySelectorAll('.file-item').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.file-panel').forEach(el => el.classList.remove('active'));
+      document.querySelector('[data-idx="' + idx + '"]').classList.add('active');
+      document.getElementById('panel-' + idx).classList.add('active');
+    }
+    window.addEventListener('DOMContentLoaded', function() {
+      var first = document.querySelector('[data-has-critical="true"]') || document.querySelector('[data-idx]');
+      if (first) selectFile(first.dataset.idx);
+    });
+  </script>
+</body>
+</html>

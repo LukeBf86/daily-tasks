@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PR Review Dashboard</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0d1117;color:#c9d1d9;min-height:100vh}
+    a{color:inherit;text-decoration:none}
+    .topbar{background:#161b22;border-bottom:1px solid #30363d;padding:12px 24px;display:flex;align-items:center;justify-content:space-between}
+    .topbar h1{font-size:15px;font-weight:600;color:#f0f6fc}
+    .run-select{background:#21262d;color:#c9d1d9;border:1px solid #30363d;border-radius:6px;padding:4px 8px;font-size:12px;cursor:pointer}
+    .container{max-width:860px;margin:0 auto;padding:24px}
+    .empty{text-align:center;padding:80px 20px;color:#8b949e;font-size:14px}
+    .pr-card{display:block;background:#161b22;border:1px solid #30363d;border-radius:8px;padding:16px;margin-bottom:12px;transition:border-color .15s}
+    .pr-card:hover{border-color:#58a6ff}
+    .pr-card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:8px}
+    .pr-title{font-size:14px;font-weight:600;color:#58a6ff}
+    .badge{padding:2px 8px;border-radius:4px;font-size:11px;font-weight:600;white-space:nowrap;flex-shrink:0}
+    .badge-APPROVE{background:#238636;color:#fff}
+    .badge-REQUEST_CHANGES{background:#da3633;color:#fff}
+    .badge-COMMENT{background:#9e6a03;color:#fff}
+    .badge-error{background:#30363d;color:#8b949e}
+    .pr-meta{font-size:12px;color:#8b949e;margin-bottom:8px}
+    .pr-summary{font-size:13px;color:#c9d1d9;line-height:1.5;margin-bottom:6px}
+    .pr-critical{font-size:12px;color:#f85149}
+    .pr-ok{font-size:12px;color:#3fb950}
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <h1>🔍 PR Review Dashboard</h1>
+    <select class="run-select" onchange="location='/?run='+this.value">{{RUN_OPTIONS}}</select>
+  </div>
+  <div class="container">{{CONTENT}}</div>
+</body>
+</html>
