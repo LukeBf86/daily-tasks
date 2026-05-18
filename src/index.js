@@ -40,7 +40,16 @@ async function run(config) {
   const anthropic = new Anthropic({ apiKey: config.anthropicApiKey });
   const limit = pLimit(5);
   const results = await Promise.allSettled(
-    prs.map(pr => limit(() => reviewPR(octokit, anthropic, pr)))
+    prs.map(pr => limit(async () => {
+      const cached = storage.getCachedReview(pr.id, pr.updated_at);
+      if (cached) {
+        console.log(`Cache hit for "${pr.title}" (unchanged since ${pr.updated_at})`);
+        return cached;
+      }
+      const review = await reviewPR(octokit, anthropic, pr);
+      storage.setCachedReview(pr.id, pr.updated_at, review);
+      return review;
+    }))
   );
 
   const failedCount = results.filter(r => r.status === 'rejected').length;

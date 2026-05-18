@@ -87,3 +87,34 @@ describe('loadLatestRun', () => {
     expect(loadLatestRun()).toBeNull();
   });
 });
+
+describe('getCachedReview / setCachedReview', () => {
+  it('returns null when no cache exists', async () => {
+    const { getCachedReview } = await import('../src/storage.js');
+    expect(getCachedReview(42, '2026-05-18T10:00:00Z')).toBeNull();
+  });
+
+  it('returns the stored review for a matching prId + updatedAt', async () => {
+    const { getCachedReview, setCachedReview } = await import('../src/storage.js');
+    const review = { verdict: 'APPROVE', summary: 'ok', critical: [], suggestions: [], files: [] };
+    setCachedReview(42, '2026-05-18T10:00:00Z', review);
+    expect(getCachedReview(42, '2026-05-18T10:00:00Z')).toEqual(review);
+  });
+
+  it('returns null when updatedAt does not match (PR was updated)', async () => {
+    const { getCachedReview, setCachedReview } = await import('../src/storage.js');
+    const review = { verdict: 'APPROVE', summary: 'ok', critical: [], suggestions: [], files: [] };
+    setCachedReview(42, '2026-05-18T10:00:00Z', review);
+    expect(getCachedReview(42, '2026-05-18T11:00:00Z')).toBeNull();
+  });
+
+  it('accumulates multiple PRs in the same cache file', async () => {
+    const { getCachedReview, setCachedReview } = await import('../src/storage.js');
+    const r1 = { verdict: 'APPROVE', summary: 'a', critical: [], suggestions: [], files: [] };
+    const r2 = { verdict: 'REQUEST_CHANGES', summary: 'b', critical: ['issue'], suggestions: [], files: [] };
+    setCachedReview(1, '2026-05-18T10:00:00Z', r1);
+    setCachedReview(2, '2026-05-18T10:00:00Z', r2);
+    expect(getCachedReview(1, '2026-05-18T10:00:00Z')).toEqual(r1);
+    expect(getCachedReview(2, '2026-05-18T10:00:00Z')).toEqual(r2);
+  });
+});

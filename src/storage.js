@@ -64,4 +64,30 @@ function loadLatestRun() {
   return loadRun(runs[0]);
 }
 
-export { saveRun, loadLatestRun, loadRun, listRuns };
+function getCachePath() {
+  return join(getDataDir(), 'review-cache.json');
+}
+
+function loadCache() {
+  const path = getCachePath();
+  if (!existsSync(path)) return {};
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'));
+  } catch {
+    return {};
+  }
+}
+
+function getCachedReview(prId, updatedAt) {
+  return loadCache()[`${prId}:${updatedAt}`] ?? null;
+}
+
+function setCachedReview(prId, updatedAt, review) {
+  const dir = getDataDir();
+  ensureDataDir(dir);
+  const cache = loadCache();
+  cache[`${prId}:${updatedAt}`] = review;
+  writeFileSync(getCachePath(), JSON.stringify(cache, null, 2));
+}
+
+export { saveRun, loadLatestRun, loadRun, listRuns, getCachedReview, setCachedReview };
